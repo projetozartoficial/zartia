@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/; connect-src 'self' https://firebasevertexai.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://image.pollinations.ai; img-src 'self' data: blob: https://image.pollinations.ai; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>ZART IA: conversa e desenha</title>
+<meta name="description" content="Converse em português, peça ajuda com textos, estudos e código, e receba desenhos feitos por IA. Um projeto do grupo Zart.">
+<meta name="theme-color" content="#0b1440">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#texto">Pular para a conversa</a>
+
+<div class="app">
+  <div id="sombra" hidden></div>
+  <aside id="lateral" aria-label="Conversas e informações">
+    <a class="marca" href="./" aria-label="ZART IA, página inicial"><img src="assets/img/zart-logo.png" alt="Zart" width="95" height="46"><span>IA</span></a>
+    <button type="button" class="principal" id="nova">Nova conversa</button>
+    <button type="button" class="contorno" id="abrirGaleria">Meus desenhos</button>
+    <h2 id="tConversas">Conversas</h2>
+    <ul id="lista" aria-labelledby="tConversas"></ul>
+    <footer>
+      <p>Um projeto do grupo Zart.</p>
+      <p>Responsável: wasmorf · Grupo Zart · projetozart@gmail.com</p>
+      <nav aria-label="Páginas legais"><ul>
+        <li><a href="privacidade.html">Privacidade</a></li>
+        <li><a href="termos.html">Termos de uso</a></li>
+        <li><a href="reembolso.html">Reembolso</a></li>
+        <li><button type="button" class="lk" data-cookies>Preferências de cookies</button></li>
+        <li><button type="button" class="lk" id="apagarTudo">Apagar tudo</button></li>
+      </ul></nav>
+    </footer>
+  </aside>
+
+  <main>
+    <header class="topo">
+      <button type="button" class="icone" id="menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1 id="titulo">ZART IA</h1>
+    </header>
+
+    <div id="rolagem">
+      <section id="vazio">
+        <p class="grande">O que vamos criar hoje?</p>
+        <p>Pergunte, peça um texto ou descreva um desenho.</p>
+        <div class="ideias">
+          <button type="button" data-ideia="Desenha um guerreiro entrando num templo antigo na floresta, estilo pintura digital">Desenhar um guerreiro num templo</button>
+          <button type="button" data-ideia="Desenha uma cidade brasileira futurista à noite, em pixel art">Cidade futurista em pixel art</button>
+          <button type="button" data-ideia="Me explica laço de repetição em Python com um exemplo fácil">Explicar laço em Python</button>
+          <button type="button" data-ideia="Me ajuda a criar o vilão de uma história de fantasia. Me faz 3 perguntas primeiro.">Criar um vilão comigo</button>
+        </div>
+      </section>
+      <ol id="mensagens" aria-label="Conversa"></ol>
+    </div>
+
+    <div class="compor">
+      <p id="aviso" role="status" aria-live="polite"></p>
+      <div id="previa" hidden><img id="previaImg" alt="Imagem que vai junto com a mensagem"><button type="button" class="mini" id="tirarAnexo">Tirar imagem</button></div>
+      <form id="form">
+        <label class="sr" for="texto">Sua mensagem</label>
+        <textarea id="texto" rows="1" maxlength="8000" placeholder="Escreva sua mensagem" aria-describedby="nota"></textarea>
+        <div class="acoes">
+          <button type="button" class="icone" id="anexar" aria-label="Enviar uma imagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.4 3.4 0 0 1 4.8 4.8L9.500 17a1.700 1.700 0 0 1-2.400-2.400L15 7"/></svg></button>
+          <input type="file" id="arquivo" accept="image/png,image/jpeg,image/webp" hidden>
+          <button type="button" class="alternar" id="modoDesenho" aria-pressed="false">Desenhar</button>
+          <button type="submit" class="principal" id="enviar">Enviar</button>
+          <button type="button" class="principal" id="parar" hidden>Parar</button>
+        </div>
+      </form>
+      <p id="nota">A IA pode errar. Confira o que for importante e não envie dados pessoais.</p>
+    </div>
+  </main>
+</div>
+
+<dialog id="galeria" aria-labelledby="tGaleria">
+  <div class="topoDialogo"><h2 id="tGaleria">Meus desenhos</h2><button type="button" class="contorno" data-fechar>Fechar</button></div>
+  <div id="grade"></div>
+</dialog>
+
+<dialog id="entrada" aria-labelledby="tEntrada">
+  <form id="formEntrada">
+    <h2 id="tEntrada">Antes de começar</h2>
+    <ul>
+      <li>Suas mensagens e imagens são enviadas ao <b>Google (Gemini)</b>, que responde. No plano gratuito, o Google pode usá-las para melhorar os produtos dele, e pessoas podem revisá-las.</li>
+      <li>A descrição de cada desenho vai para o <b>Pollinations</b>, que gera a imagem.</li>
+      <li>O Google <b>reCAPTCHA</b> confere se o acesso não é de um robô.</li>
+      <li>Não escreva dados pessoais, senhas nem segredos.</li>
+    </ul>
+    <label class="caixa"><input type="checkbox" id="aceite" required><span>Tenho 18 anos ou mais, concordo com os <a href="termos.html">Termos de Uso</a> e com o envio descrito acima, explicado na <a href="privacidade.html">Política de Privacidade</a>.</span></label>
+    <button type="submit" class="principal">Entrar</button>
+  </form>
+</dialog>
+
+<noscript><p style="padding:20px">A ZART IA precisa de JavaScript para funcionar.</p></noscript>
+<script src="assets/js/consent.js"></script>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

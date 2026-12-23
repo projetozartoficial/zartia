@@ -1,0 +1,270 @@
+/* Tela da ZART IA: liga os botões, mostra as mensagens e chama a IA. */
+import { configurada, conversar, ligar, montarHistorico, traduzirErro } from './ia.js';
+import { desenhar, novaSemente, separar } from './desenho.js';
+import { el, formatar } from './texto.js';
+import * as arquivo from './armazenamento.js';
+
+const $ = id => document.getElementById(id);
+const CHAVE_ENTRADA = 'zart-ia-entrada';
+let entrou = false;     // aceitou os termos e confirmou 18 anos
+let atual = null;       // conversa aberta
+let anexo = null;       // imagem que vai com a próxima mensagem
+let controle = null;    // AbortController do pedido em andamento
+const enderecos = new Map(); // Blob -> URL temporária
+
+const avisar = t => { $('aviso').textContent = t; };
+function endereco(blob) {
+  if (!enderecos.has(blob)) enderecos.set(blob, URL.createObjectURL(blob));
+  return enderecos.get(blob);
+}
+const fonte = m => (m.imagem ? endereco(m.imagem) : m.imagemUrl);
+
+/* ---------- conversas ---------- */
+const novaConversa = () => ({ id: crypto.randomUUID(), titulo: 'Nova conversa', atualizada: Date.now(), mensagens: [] });
+
+async function guardar(conversa) {
+  conversa.atualizada = Date.now();
+  if (!await arquivo.salvar(conversa)) avisar('Não consegui salvar esta conversa no navegador. Pode faltar espaço.');
+  mostrarLista();
+}
+function mostrarLista() {
+  const conversas = arquivo.listar();
+  $('lista').replaceChildren(...(conversas.length ? conversas.map(c => {
+    const li = el('li', { class: c.id === atual.id ? 'atual' : '' },
+      el('button', { type: 'button', class: 'abrir', 'aria-current': c.id === atual.id ? 'true' : null, onclick: () => abrir(c) }, c.titulo),
+      el('button', { type: 'button', class: 'icone', 'aria-label': `Apagar conversa ${c.titulo}`, onclick: () => apagar(c) }));
+    li.lastChild.append(icone('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'));
+    return li;
+  }) : [el('li', { class: 'nada' }, 'Nenhuma conversa ainda.')]));
+}
+function icone(caminho) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', caminho);
+  s.append(p); return s;
+}
+function abrir(conversa) {
+  controle?.abort();
+  atual = conversa;
+  avisar('');
+  $('mensagens').replaceChildren(...conversa.mensagens.map(m => montarMensagem(m)));
+  $('vazio').hidden = conversa.mensagens.length > 0;
+  $('titulo').textContent = conversa.mensagens.length ? conversa.titulo : 'ZART IA';
+  mostrarLista(); fecharMenu(); irParaFim();
+}
+async function apagar(conversa) {
+  if (!confirm(`Apagar a conversa "${conversa.titulo}"? Não dá para desfazer.`)) return;
+  if (conversa.id === atual.id) controle?.abort();
+  await arquivo.apagar(conversa.id);
+  if (conversa.id === atual.id) abrir(novaConversa()); else mostrarLista();
+}
+
+/* ---------- mensagens ---------- */
+const irParaFim = () => { $('rolagem').scrollTop = $('rolagem').scrollHeight; };
+const pertoDoFim = () => { const r = $('rolagem'); return r.scrollHeight - r.scrollTop - r.clientHeight < 140; };
+
+function montarMensagem(m) {
+  if (m.autor === 'pessoa') {
+    const li = el('li', { class: 'pessoa' }, el('span', { class: 'sr' }, 'Você: '));
+    if (m.anexo) li.append(el('img', { src: endereco(m.anexo), alt: 'Imagem que você enviou' }));
+    li.append(m.texto);
+    return li;
+  }
+  const li = el('li', { class: 'ia' });
+  desenharMensagem(li, m);
+  return li;
+}
+function desenharMensagem(li, m) {
+  const partes = [el('span', { class: 'sr' }, 'ZART IA: ')];
+  const { visivel } = separar(m.texto || '');
+  if (visivel) { const corpo = el('div', { class: 'corpo' }); corpo.append(formatar(visivel)); partes.push(corpo); }
+  else if (!m.pedido && !m.erro) partes.push(el('p', { class: 'pensando' }, m.parada ? 'Resposta parada.' : 'Pensando…'));
+  if (m.erro) partes.push(el('p', { class: 'erro', role: 'alert' }, m.erro));
+  if (m.pedido) partes.push(quadro(li, m));
+  li.replaceChildren(...partes);
+}
+function quadro(li, m) {
+  const caixa = el('div', { class: `quadro ${m.pedido.formato}` });
+  const src = fonte(m);
+  if (src) {
+    const img = el('img', { src, alt: `Desenho feito por IA. Descrição usada: ${m.pedido.descricao}` });
+    img.addEventListener('error', () => img.replaceWith(el('p', { class: 'espera' }, 'Este desenho não está mais disponível.')), { once: true });
+    caixa.append(img, el('div', { class: 'botoes' },
+      el('button', { type: 'button', class: 'mini', onclick: () => baixar(m) }, 'Baixar'),
+      el('button', { type: 'button', class: 'mini', onclick: () => refazer(li, m) }, 'Outra versão'),
+      el('button', { type: 'button', class: 'mini', onclick: () => { $('texto').value = 'Muda o desenho: '; $('texto').focus(); } }, 'Mudar algo')));
+  } else if (m.erro || m.parada) {
+    caixa.append(el('div', { class: 'botoes' }, el('button', { type: 'button', class: 'mini', onclick: () => refazer(li, m) }, 'Tentar o desenho de novo')));
+  } else caixa.append(el('p', { class: 'espera' }, 'Preparando o desenho…'));
+  return caixa;
+}
+async function baixar(m) {
+  if (!m.imagem) { window.open(m.imagemUrl, '_blank', 'noopener'); return; }
+  const tipo = { 'image/png': 'png', 'image/webp': 'webp' }[m.imagem.type] || 'jpg';
+  el('a', { href: fonte(m), download: `zart-ia-${m.pedido.semente}.${tipo}` }).click();
+}
+
+/* ---------- conversa com a IA ---------- */
+function ocupado(sim) {
+  $('enviar').hidden = sim; $('parar').hidden = !sim;
+  if (!sim) controle = null;
+}
+function ultimaImagem(mensagens) {
+  for (const m of [...mensagens].reverse()) if (m.imagem || m.anexo) return m.imagem || m.anexo;
+  return null;
+}
+async function gerarImagem(li, m, conversa) {
+  const sinal = controle.signal;
+  delete m.erro; delete m.parada; delete m.imagem; delete m.imagemUrl;
+  const seguir = pertoDoFim();
+  desenharMensagem(li, m);
+  if (seguir) irParaFim();
+  try {
+    const antes = conversa.mensagens.slice(0, conversa.mensagens.indexOf(m));
+    const r = await desenhar(m.pedido, {
+      parar: sinal, base: ultimaImagem(antes),
+      avisar: t => { const e = li.querySelector('.espera'); if (e && e.textContent !== t) e.textContent = t; },
+    });
+    if (sinal.aborted) m.parada = true;
+    else if (r.blob) m.imagem = r.blob; else m.imagemUrl = r.url;
+  } catch (e) {
+    if (e.name === 'AbortError') m.parada = true; else m.erro = traduzirErro(e).message;
+  }
+  const fim = pertoDoFim();
+  desenharMensagem(li, m);
+  if (fim) { irParaFim(); li.querySelector('.quadro img')?.addEventListener('load', irParaFim, { once: true }); }
+}
+async function refazer(li, m) {
+  if (controle) return avisar('Espera terminar o pedido atual ou clica em Parar.');
+  const conversa = atual;
+  controle = new AbortController(); const meu = controle; ocupado(true); avisar('');
+  m.pedido = { ...m.pedido, semente: novaSemente() };
+  await gerarImagem(li, m, conversa);
+  if (controle === meu) ocupado(false);
+  await guardar(conversa);
+}
+async function enviar(texto) {
+  texto = texto.trim();
+  if (!entrou || controle || (!texto && !anexo)) return;
+  if (!configurada()) return avisar('A ZART IA ainda não foi ligada: falta conectar o Firebase no arquivo config.js.');
+  avisar('');
+  const conversa = atual;
+  const querDesenho = $('modoDesenho').getAttribute('aria-pressed') === 'true';
+  const pergunta = { autor: 'pessoa', texto: texto || 'O que tem nesta imagem?', anexo };
+  const resposta = { autor: 'ia', texto: '' };
+  if (!conversa.mensagens.length) conversa.titulo = pergunta.texto.replace(/\s+/g, ' ').slice(0, 48);
+  controle = new AbortController(); const meu = controle; ocupado(true);
+  const anteriores = [...conversa.mensagens];
+  conversa.mensagens.push(pergunta, resposta);
+  const li = montarMensagem(resposta);
+  $('mensagens').append(montarMensagem(pergunta), li);
+  $('vazio').hidden = true; $('titulo').textContent = conversa.titulo;
+  $('texto').value = ''; ajustarAltura(); tirarAnexo(); marcarDesenho(false); irParaFim();
+
+  try {
+    resposta.texto = await conversar({
+      historico: await montarHistorico(anteriores),
+      texto: pergunta.texto + (querDesenho ? '\n\n(A pessoa ligou o botão Desenhar: responda com um [[DESENHO|...]].)' : ''),
+      anexo: pergunta.anexo, parar: meu.signal,
+      aoReceber: t => {
+        if (meu.signal.aborted) return;
+        resposta.texto = t;
+        const fim = pertoDoFim(); desenharMensagem(li, resposta); if (fim) irParaFim();
+      },
+    });
+    if (meu.signal.aborted) resposta.parada = true;
+    const { pedido } = separar(resposta.texto);
+    if (pedido && !meu.signal.aborted) { resposta.pedido = pedido; await gerarImagem(li, resposta, conversa); }
+    else desenharMensagem(li, resposta);
+  } catch (e) {
+    if (meu.signal.aborted) resposta.parada = true; else resposta.erro = traduzirErro(e).message;
+    desenharMensagem(li, resposta);
+  }
+  if (controle === meu) ocupado(false);
+  if (arquivo.listar().some(c => c.id === conversa.id) || conversa.id === atual.id) await guardar(conversa);
+}
+
+/* ---------- campo de texto e imagem ---------- */
+function ajustarAltura() { const t = $('texto'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+function marcarDesenho(sim) {
+  $('modoDesenho').setAttribute('aria-pressed', String(sim));
+  $('texto').placeholder = sim ? 'Descreva o desenho' : 'Escreva sua mensagem';
+}
+function tirarAnexo() { anexo = null; $('previa').hidden = true; $('arquivo').value = ''; }
+/** Redesenha a foto menor: gasta menos dados e tira localização e outros metadados. */
+async function anexar(f) {
+  if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 20e6) return avisar('Use uma imagem PNG, JPG ou WEBP de até 20 MB.');
+  try {
+    const foto = await createImageBitmap(f);
+    const escala = Math.min(1, 1280 / Math.max(foto.width, foto.height));
+    const tela = el('canvas', { width: Math.max(1, Math.round(foto.width * escala)), height: Math.max(1, Math.round(foto.height * escala)) });
+    const ctx = tela.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tela.width, tela.height);
+    ctx.drawImage(foto, 0, 0, tela.width, tela.height);
+    anexo = await new Promise(ok => tela.toBlob(ok, 'image/jpeg', 0.88));
+    $('previaImg').src = endereco(anexo); $('previa').hidden = false; avisar(''); $('texto').focus();
+  } catch { avisar('Não consegui abrir essa imagem.'); }
+}
+
+/* ---------- menu, galeria e entrada ---------- */
+function abrirMenu() { $('lateral').classList.add('aberta'); $('sombra').hidden = false; $('menu').setAttribute('aria-expanded', 'true'); $('nova').focus(); }
+function fecharMenu() {
+  if (!$('lateral').classList.contains('aberta')) return;
+  $('lateral').classList.remove('aberta'); $('sombra').hidden = true; $('menu').setAttribute('aria-expanded', 'false'); $('menu').focus();
+}
+function abrirGaleria() {
+  const itens = arquivo.listar().flatMap(c => c.mensagens.filter(m => m.pedido && fonte(m)).map(m => [c, m]));
+  $('grade').replaceChildren(...(itens.length ? itens.map(([c, m]) =>
+    el('button', { type: 'button', 'aria-label': `Abrir a conversa deste desenho: ${c.titulo}`, onclick: () => { $('galeria').close(); abrir(c); } },
+      el('img', { src: fonte(m), alt: '', loading: 'lazy' }))) : [el('p', {}, 'Os desenhos que você pedir aparecem aqui.')]));
+  fecharMenu(); $('galeria').showModal();
+}
+function depoisDeEntrar() {
+  window.zartConsent.perguntar();
+  if (configurada()) ligar().catch(() => { /* o erro aparece quando a pessoa enviar algo */ });
+  else avisar('A ZART IA ainda não foi ligada: falta conectar o Firebase no arquivo config.js.');
+}
+function jaEntrou() { try { return localStorage.getItem(CHAVE_ENTRADA) === '1'; } catch { return false; } }
+
+$('form').addEventListener('submit', e => { e.preventDefault(); enviar($('texto').value); });
+$('texto').addEventListener('input', ajustarAltura);
+$('texto').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('form').requestSubmit(); }
+});
+$('texto').addEventListener('paste', e => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); anexar(f); } });
+$('parar').addEventListener('click', () => { controle?.abort(); });
+$('anexar').addEventListener('click', () => $('arquivo').click());
+$('arquivo').addEventListener('change', e => anexar(e.target.files[0]));
+$('tirarAnexo').addEventListener('click', tirarAnexo);
+$('modoDesenho').addEventListener('click', () => { marcarDesenho($('modoDesenho').getAttribute('aria-pressed') !== 'true'); $('texto').focus(); });
+$('nova').addEventListener('click', () => { abrir(novaConversa()); $('texto').focus(); });
+$('menu').addEventListener('click', abrirMenu);
+$('sombra').addEventListener('click', fecharMenu);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenu(); });
+$('abrirGaleria').addEventListener('click', abrirGaleria);
+document.querySelector('[data-fechar]').addEventListener('click', () => $('galeria').close());
+document.querySelectorAll('[data-ideia]').forEach(b => b.addEventListener('click', () => { $('texto').value = b.dataset.ideia; ajustarAltura(); $('texto').focus(); }));
+$('apagarTudo').addEventListener('click', async () => {
+  if (!confirm('Apagar todas as conversas e desenhos deste navegador? Não dá para desfazer.')) return;
+  controle?.abort(); await arquivo.apagarTudo(); abrir(novaConversa()); avisar('Tudo apagado deste navegador.');
+});
+window.zartConsent.onChange(aceitou => (aceitou ? arquivo.gravarTudo() : arquivo.limparDisco()));
+
+// Esc não pula a entrada: sem aceite, a tela volta e nada é enviado.
+$('entrada').addEventListener('cancel', e => e.preventDefault());
+$('entrada').addEventListener('close', () => { if (!entrou) $('entrada').showModal(); });
+$('formEntrada').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!$('aceite').checked) return;
+  entrou = true;
+  try { localStorage.setItem(CHAVE_ENTRADA, '1'); } catch { /* pergunta de novo na próxima visita */ }
+  $('entrada').close(); depoisDeEntrar();
+});
+
+atual = novaConversa();
+await arquivo.carregar();
+mostrarLista();
+entrou = jaEntrou();
+if (entrou) depoisDeEntrar(); else $('entrada').showModal();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,0 +1,16 @@
+{
+  "name": "ZART IA",
+  "short_name": "ZART IA",
+  "description": "Conversa e desenha com inteligência artificial. Um projeto do grupo Zart.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1440",
+  "theme_color": "#0b1440",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "assets/img/zart-icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/img/zart-icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/img/zart-icone-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
