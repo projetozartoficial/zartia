@@ -1,4 +1,4 @@
-// A ZART IA não usa banco de dados. Se um Firestore for criado no projeto, fica todo fechado.
+// Planos e chaves só são lidos e alterados pelas funções do servidor. Pelo navegador, tudo fechado.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

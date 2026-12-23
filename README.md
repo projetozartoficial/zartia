@@ -21,6 +21,10 @@ Site: https://projetozartoficial.github.io/zartia/
 
 Cada resposta ou desenho passa a ser cobrado na sua conta (plano Blaze). O site é público e não tem login, então qualquer visitante gastaria o seu dinheiro. Antes de ligar: teto de gastos, alerta de orçamento e login com limite por pessoa conferido no servidor.
 
+## Planos e chaves de ativação (ainda não ligado no site)
+
+Free (grátis, limitado), Pro (R$ 129,99) e Ultra (R$ 499,99), por chave ou login. O código está em `functions/` e precisa do plano Blaze. Falta: login no site, limites por plano conferidos no servidor, pagamento e páginas legais de venda. Testes: `cd functions && npm install && npm test`.
+
 ## Estrutura
 
 - `index.html`, `assets/css/app.css` — tela
