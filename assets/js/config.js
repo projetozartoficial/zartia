@@ -14,7 +14,7 @@ export const CONFIG = {
   },
 
   // Chave pública do reCAPTCHA Enterprise (App Check). Sem ela a IA não liga.
-  chaveRecaptcha: '',
+  chaveRecaptcha: '6Lcsgk8uAAAAAJJuB4lWa1jno_aC1Z1vUxef9g6i',
 
   // Modelos da ZART IA: cada um tem nome, jeito de responder e motor. O motor é o Gemini, do Google,
   // e isso precisa continuar escrito no site. "motores" são tentados em ordem quando o limite grátis acaba.
