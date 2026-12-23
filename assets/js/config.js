@@ -16,8 +16,9 @@ export const CONFIG = {
   // Chave pública do reCAPTCHA Enterprise (App Check). Sem ela a IA não liga.
   chaveRecaptcha: '',
 
-  // Modelos de conversa, em ordem: se o limite grátis do primeiro acabar, tenta o próximo.
-  modelosDeTexto: ['gemini-3.8-flash', 'gemini-3.5-flash-lite'],
+  // Modelos de conversa com uso grátis, do principal aos reservas. Se o limite de um acabar, tenta o próximo.
+  // Mais fortes, só pagos: 'gemini-4-neon' e 'gemini-4-carbon' (leia o README antes).
+  modelosDeTexto: ['gemini-4-hydrogen', 'gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'],
 
   // 'gratis'  = Pollinations (sem custo, 1 desenho a cada 15 s, com marca d'água)
   // 'gemini'  = Nano Banana (melhor e edita imagens, mas é PAGO por desenho: leia o README antes)

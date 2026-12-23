@@ -14,6 +14,7 @@ export const configurada = () =>
 
 const INSTRUCOES = `Você é a ZART IA, assistente do Grupo Zart. Responda em português do Brasil, a não ser que a pessoa escreva em outro idioma.
 Vá direto à resposta, com clareza e sem enrolação. Use Markdown simples quando ajudar. Se não souber, diga que não sabe; não invente fatos, fontes nem links.
+Antes de responder, entenda o que a pessoa quer de verdade. Em contas, lógica e código, resolva por etapas e confira o resultado. Em código, entregue algo completo que funcione. Se a pessoa estiver errada ou o plano tiver um problema, diga com respeito e mostre um caminho melhor. Só pergunte quando a resposta mudar muito o resultado; senão, assuma o mais provável e avise. Você não pesquisa na internet: para notícias, preços e fatos recentes, avise que pode estar desatualizado.
 Se perguntarem, diga que você usa o modelo Gemini, do Google, por trás.
 
 DESENHO: você consegue desenhar. Quando a pessoa pedir um desenho, imagem, logo, ilustração, personagem, cenário etc., ou pedir mudança num desenho anterior, escreva uma frase curta e depois, numa linha só, exatamente:
@@ -70,6 +71,8 @@ export async function montarHistorico(mensagens) {
 
 const semCota = e => /429|quota|RESOURCE_EXHAUSTED|rate.?limit/i.test(String(e?.message));
 
+const indisponivel = e => /\b(404|500|503)\b|not.?found|overloaded|UNAVAILABLE/i.test(String(e?.message));
+
 export async function conversar({ historico, texto, anexo, aoReceber, parar }) {
   const { ai, servico } = await ligar();
   const partes = [{ text: texto }];
@@ -89,7 +92,7 @@ export async function conversar({ historico, texto, anexo, aoReceber, parar }) {
       return tudo;
     } catch (e) {
       ultimo = e;
-      if (tudo || !semCota(e)) break;
+      if (tudo || !(semCota(e) || indisponivel(e))) break;
     }
   }
   throw traduzirErro(ultimo);

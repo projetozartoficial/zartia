@@ -17,9 +17,9 @@ Site: https://projetozartoficial.github.io/zartia/
 5. Preencha `assets/js/config.js`.
 6. **GitHub Pages**: Settings > Pages > Deploy from a branch > `main` / root.
 
-## Antes de usar `motorDeDesenho: 'gemini'`
+## Antes de usar modelos pagos (`gemini-4-neon`, `gemini-4-carbon` ou `motorDeDesenho: 'gemini'`)
 
-Cada desenho passa a ser cobrado na sua conta (plano Blaze). O site é público e não tem login, então qualquer visitante gastaria o seu dinheiro. Antes de ligar: teto de gastos, alerta de orçamento e login com limite por pessoa conferido no servidor.
+Cada resposta ou desenho passa a ser cobrado na sua conta (plano Blaze). O site é público e não tem login, então qualquer visitante gastaria o seu dinheiro. Antes de ligar: teto de gastos, alerta de orçamento e login com limite por pessoa conferido no servidor.
 
 ## Estrutura
 
