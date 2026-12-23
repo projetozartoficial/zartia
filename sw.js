@@ -1,9 +1,9 @@
 // ZART IA — deixa o site instalável. Guarda só os arquivos do próprio site (rede primeiro).
 // Conversas, imagens e pedidos à IA nunca passam por este cache.
-const VERSAO = 'zart-ia-v2';
+const VERSAO = 'zart-ia-v4';
 const ARQUIVOS = ['./', 'index.html', 'privacidade.html', 'termos.html', 'reembolso.html', 'manifest.json',
   'assets/css/app.css', 'assets/css/legal.css', 'assets/js/consent.js', 'assets/js/app.js', 'assets/js/ia.js',
-  'assets/js/desenho.js', 'assets/js/texto.js', 'assets/js/armazenamento.js', 'assets/js/config.js',
+  'assets/js/desenho.js', 'assets/js/estudos.js', 'assets/js/texto.js', 'assets/js/armazenamento.js', 'assets/js/config.js',
   'assets/img/zart-logo.png', 'assets/img/favicon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

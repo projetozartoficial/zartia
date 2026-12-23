@@ -31,6 +31,23 @@ function emLinha(texto, destino) {
 }
 const comTexto = (tag, t) => { const n = el(tag); emLinha(t, n); return n; };
 
+export function baixarTexto(nome, conteudo, tipo = 'text/plain') {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo + ';charset=utf-8' }));
+  el('a', { href: url, download: nome }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+const EXTENSOES = { python: 'py', py: 'py', javascript: 'js', js: 'js', typescript: 'ts', html: 'html', css: 'css', json: 'json', csv: 'csv',
+  java: 'java', c: 'c', cpp: 'cpp', 'c++': 'cpp', 'c#': 'cs', csharp: 'cs', sql: 'sql', markdown: 'md', md: 'md', php: 'php', gdscript: 'gd', plantuml: 'puml', svg: 'svg', xml: 'xml' };
+const extensao = l => (Object.hasOwn(EXTENSOES, l.toLowerCase()) ? EXTENSOES[l.toLowerCase()] : 'txt');
+
+/** CSV no padrão brasileiro (ponto e vírgula). Célula que começaria como fórmula vira texto, por segurança. */
+export function paraCsv(linhas) {
+  return '\ufeff' + linhas.map(l => l.map(c => {
+    const t = /^[=+@\t\r]|^-(?![\d.,]+%?$)/.test(c) ? "'" + c : c;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }).join(';')).join('\r\n');
+}
+
 function blocoDeCodigo(linguagem, codigo) {
   const copiar = el('button', { type: 'button', class: 'mini' }, 'Copiar');
   copiar.addEventListener('click', async () => {
@@ -39,7 +56,8 @@ function blocoDeCodigo(linguagem, codigo) {
     setTimeout(() => { copiar.textContent = 'Copiar'; }, 1800);
   });
   return el('div', { class: 'codigo' },
-    el('div', { class: 'codigo-topo' }, el('span', {}, linguagem || 'código'), copiar),
+    el('div', { class: 'codigo-topo' }, el('span', {}, linguagem || 'código'),
+      el('div', { class: 'lado' }, el('button', { type: 'button', class: 'mini', onclick: () => baixarTexto('zart-ia.' + extensao(linguagem), codigo) }, 'Baixar'), copiar)),
     el('pre', { tabindex: '0' }, el('code', {}, codigo)));
 }
 
@@ -66,10 +84,12 @@ export function formatar(texto) {
 
     if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(linhas[i + 1] || '')) {
       const cab = el('tr', {}, ...celulas(l).map(c => comTexto('th', c)));
-      const corpo = el('tbody');
+      const corpo = el('tbody'), tabela = el('table', {}, el('thead', {}, cab), corpo);
       for (i += 2; i < linhas.length && /^\s*\|.*\|\s*$/.test(linhas[i]); i++)
         corpo.append(el('tr', {}, ...celulas(linhas[i]).map(c => comTexto('td', c))));
-      saida.append(el('div', { class: 'tabela', tabindex: '0' }, el('table', {}, el('thead', {}, cab), corpo)));
+      saida.append(el('div', { class: 'tabela', tabindex: '0' }, tabela),
+        el('button', { type: 'button', class: 'mini', onclick: () => baixarTexto('zart-ia-tabela.csv',
+          paraCsv([...tabela.rows].map(r => [...r.cells].map(c => c.textContent))), 'text/csv') }, 'Baixar para o Excel'));
       continue;
     }
     const item = /^\s*([-*•]|\d+[.)])\s+/;

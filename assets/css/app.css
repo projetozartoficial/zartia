@@ -72,6 +72,7 @@ th{background:var(--card)}
 .espera{display:grid;place-items:center;aspect-ratio:1;border-radius:16px;background:var(--deep);color:var(--soft);text-align:center;padding:20px}
 .deitado .espera{aspect-ratio:16/9}.em-pe .espera{aspect-ratio:9/16}
 .botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lado{display:flex;gap:6px}
 .erro{color:var(--err)}
 .pensando{color:var(--soft)}
 
@@ -97,7 +98,10 @@ main.inicio .compor{margin-bottom:auto;padding-bottom:28px}
 main.inicio #vazio{padding-top:0}
 main.inicio #texto{min-height:64px}
 .ideias{margin-top:18px}
-#tema{margin-left:auto}
+#materia{margin-left:auto;background:var(--deep);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font:inherit;font-size:16px;max-width:46vw}
+.documento{display:block;width:fit-content;max-width:100%;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:8px 12px;font-size:15px;overflow-wrap:anywhere}
+.pessoa .documento{margin-bottom:8px}
+#previa{align-items:center}
 @keyframes surgir{from{opacity:0;transform:translateY(8px)}}
 #mensagens>li{animation:surgir .28s ease-out}
 

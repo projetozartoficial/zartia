@@ -26,6 +26,7 @@ Cada resposta ou desenho passa a ser cobrado na sua conta (plano Blaze). O site 
 - `index.html`, `assets/css/app.css` — tela
 - `assets/js/app.js` — botões e mensagens
 - `assets/js/ia.js` — conversa e instruções da IA
+- `assets/js/estudos.js` — modos de estudo (guias próprios; para criar outro, copie um bloco)
 - `assets/js/desenho.js` — geração das imagens
 - `assets/js/texto.js` — mostra a resposta sem executar código (anti-XSS)
 - `assets/js/armazenamento.js` — histórico no navegador

@@ -1,7 +1,8 @@
 /* Tela da ZART IA: liga os botões, mostra as mensagens e chama a IA. */
 import { configurada, conversar, ligar, montarHistorico, traduzirErro } from './ia.js';
 import { desenhar, novaSemente, separar } from './desenho.js';
-import { el, formatar } from './texto.js';
+import { baixarTexto, el, formatar } from './texto.js';
+import { MATERIAS } from './estudos.js';
 import * as arquivo from './armazenamento.js';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +10,7 @@ const CHAVE_ENTRADA = 'zart-ia-entrada';
 let entrou = false;     // aceitou os termos e confirmou 18 anos
 let atual = null;       // conversa aberta
 let anexo = null;       // imagem que vai com a próxima mensagem
+let documento = null;   // { nome, arquivo } que vai com a próxima mensagem
 let controle = null;    // AbortController do pedido em andamento
 const enderecos = new Map(); // Blob -> URL temporária
 
@@ -63,12 +65,13 @@ function icone(caminho) {
   s.append(p); return s;
 }
 function abrir(conversa) {
-  controle?.abort();
+  controle?.abort(); pararVoz();
   atual = conversa;
   avisar('');
   $('mensagens').replaceChildren(...conversa.mensagens.map(m => montarMensagem(m)));
   mostrarInicio(!conversa.mensagens.length);
   $('titulo').textContent = conversa.mensagens.length ? conversa.titulo : 'ZART IA';
+  $('materia').value = conversa.materia || '';
   mostrarLista(); fecharMenu(); irParaFim();
 }
 async function apagar(conversa) {
@@ -86,6 +89,7 @@ function montarMensagem(m) {
   if (m.autor === 'pessoa') {
     const li = el('li', { class: 'pessoa' }, el('span', { class: 'sr' }, 'Você: '));
     if (m.anexo) li.append(el('img', { src: endereco(m.anexo), alt: 'Imagem que você enviou' }));
+    if (m.documento) li.append(el('span', { class: 'documento' }, m.documento.nome));
     li.append(m.texto);
     return li;
   }
@@ -100,7 +104,41 @@ function desenharMensagem(li, m) {
   else if (!m.pedido && !m.erro) partes.push(el('p', { class: 'pensando' }, m.parada ? 'Resposta parada.' : 'Pensando…'));
   if (m.erro) partes.push(el('p', { class: 'erro', role: 'alert' }, m.erro));
   if (m.pedido) partes.push(quadro(li, m));
+  if (visivel && m.pronta) partes.push(acoesDaResposta(visivel));
   li.replaceChildren(...partes);
+}
+let botaoFalando = null;
+function pararVoz() {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  if (botaoFalando) { botaoFalando.textContent = 'Ouvir'; botaoFalando = null; }
+}
+function acoesDaResposta(texto) {
+  const limpo = texto.replace(/```[\s\S]*?(```|$)/g, ' (código na tela) ').replace(/[*_`#|]/g, ' ');
+  const copiar = el('button', { type: 'button', class: 'mini' }, 'Copiar');
+  copiar.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(texto); copiar.textContent = 'Copiado'; } catch { copiar.textContent = 'Não deu pra copiar'; }
+    setTimeout(() => { copiar.textContent = 'Copiar'; }, 1800);
+  });
+  const caixa = el('div', { class: 'botoes' }, copiar,
+    el('button', { type: 'button', class: 'mini', onclick: () => baixarTexto('zart-ia-resposta.md', texto, 'text/markdown') }, 'Baixar texto'));
+  if ('speechSynthesis' in window) {
+    const ouvir = el('button', { type: 'button', class: 'mini' }, 'Ouvir');
+    ouvir.addEventListener('click', () => {
+      const eraEste = botaoFalando === ouvir;
+      pararVoz();
+      if (eraEste) return;
+      const fala = new SpeechSynthesisUtterance(limpo);
+      fala.lang = 'pt-BR';
+      const voz = speechSynthesis.getVoices().find(v => /^pt[-_]BR/i.test(v.lang) && v.localService);
+      if (voz) fala.voice = voz;
+      fala.onend = fala.onerror = () => { if (botaoFalando === ouvir) { ouvir.textContent = 'Ouvir'; botaoFalando = null; } };
+      botaoFalando = ouvir; ouvir.textContent = 'Parar voz';
+      speechSynthesis.speak(fala);
+    });
+    caixa.append(ouvir);
+  }
+  return caixa;
 }
 function quadro(li, m) {
   const caixa = el('div', { class: `quadro ${m.pedido.formato}` });
@@ -164,12 +202,12 @@ async function refazer(li, m) {
 }
 async function enviar(texto) {
   texto = texto.trim();
-  if (!entrou || controle || (!texto && !anexo)) return;
+  if (!entrou || controle || (!texto && !anexo && !documento)) return;
   if (!configurada()) return avisar('A ZART IA ainda não foi ligada: falta conectar o Firebase no arquivo config.js.');
   avisar('');
   const conversa = atual;
   const querDesenho = $('modoDesenho').getAttribute('aria-pressed') === 'true';
-  const pergunta = { autor: 'pessoa', texto: texto || 'O que tem nesta imagem?', anexo };
+  const pergunta = { autor: 'pessoa', texto: texto || (documento ? 'Resume este documento.' : 'O que tem nesta imagem?'), anexo, documento };
   const resposta = { autor: 'ia', texto: '' };
   if (!conversa.mensagens.length) conversa.titulo = pergunta.texto.replace(/\s+/g, ' ').slice(0, 48);
   controle = new AbortController(); const meu = controle; ocupado(true);
@@ -184,7 +222,7 @@ async function enviar(texto) {
     resposta.texto = await conversar({
       historico: await montarHistorico(anteriores),
       texto: pergunta.texto + (querDesenho ? '\n\n(A pessoa ligou o botão Desenhar: responda com um [[DESENHO|...]].)' : ''),
-      anexo: pergunta.anexo, parar: meu.signal,
+      anexo: pergunta.anexo, documento: pergunta.documento, materia: conversa.materia, parar: meu.signal,
       aoReceber: t => {
         if (meu.signal.aborted) return;
         resposta.texto = t;
@@ -192,6 +230,7 @@ async function enviar(texto) {
       },
     });
     if (meu.signal.aborted) resposta.parada = true;
+    resposta.pronta = true;
     const { pedido } = separar(resposta.texto);
     if (pedido && !meu.signal.aborted) { resposta.pedido = pedido; await gerarImagem(li, resposta, conversa); }
     else desenharMensagem(li, resposta);
@@ -209,11 +248,28 @@ function marcarDesenho(sim) {
   $('modoDesenho').setAttribute('aria-pressed', String(sim));
   $('texto').placeholder = sim ? 'Descreva o desenho' : 'Escreva sua mensagem';
 }
-function tirarAnexo() { anexo = null; $('previa').hidden = true; $('arquivo').value = ''; }
+function tirarAnexo() { anexo = null; documento = null; $('previa').hidden = true; $('arquivo').value = ''; }
 /** Redesenha a foto menor: gasta menos dados e tira localização e outros metadados. */
+const LIMITE_DOCUMENTO = 12e6;
+const ehTexto = f => /\.(txt|md|csv|py|js|html|css|json)$/i.test(f.name) || f.type === 'text/plain';
+function mostrarPrevia(imagem) {
+  $('previaImg').hidden = !imagem; $('previaNome').hidden = Boolean(imagem);
+  if (imagem) $('previaImg').src = endereco(imagem); else $('previaNome').textContent = documento.nome;
+  $('previa').hidden = false; avisar(''); $('texto').focus();
+}
+async function anexarDocumento(f) {
+  if (f.size > LIMITE_DOCUMENTO) return avisar('Esse arquivo passa de 12 MB. Tenta um menor ou só as páginas que importam.');
+  if (!f.size) return avisar('Esse arquivo está vazio.');
+  const pdf = !ehTexto(f);
+  if (pdf && !(await f.slice(0, 1024).text()).includes('%PDF-')) return avisar('Esse arquivo não parece ser um PDF de verdade.');
+  tirarAnexo();
+  documento = { nome: f.name.slice(0, 120), arquivo: new Blob([await f.arrayBuffer()], { type: pdf ? 'application/pdf' : 'text/plain' }) };
+  mostrarPrevia(null);
+}
 async function anexar(f) {
   if (!f) return;
-  if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 20e6) return avisar('Use uma imagem PNG, JPG ou WEBP de até 20 MB.');
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name) || ehTexto(f)) return anexarDocumento(f);
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 20e6) return avisar('Use PDF, texto ou uma imagem PNG, JPG ou WEBP.');
   try {
     const foto = await createImageBitmap(f);
     const escala = Math.min(1, 1280 / Math.max(foto.width, foto.height));
@@ -221,8 +277,8 @@ async function anexar(f) {
     const ctx = tela.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tela.width, tela.height);
     ctx.drawImage(foto, 0, 0, tela.width, tela.height);
-    anexo = await new Promise(ok => tela.toBlob(ok, 'image/jpeg', 0.88));
-    $('previaImg').src = endereco(anexo); $('previa').hidden = false; avisar(''); $('texto').focus();
+    const pronta = await new Promise(ok => tela.toBlob(ok, 'image/jpeg', 0.88));
+    tirarAnexo(); anexo = pronta; mostrarPrevia(anexo);
   } catch { avisar('Não consegui abrir essa imagem.'); }
 }
 
@@ -257,6 +313,11 @@ $('anexar').addEventListener('click', () => $('arquivo').click());
 $('arquivo').addEventListener('change', e => anexar(e.target.files[0]));
 $('tirarAnexo').addEventListener('click', tirarAnexo);
 $('modoDesenho').addEventListener('click', () => { marcarDesenho($('modoDesenho').getAttribute('aria-pressed') !== 'true'); $('texto').focus(); });
+for (const [chave, m] of Object.entries(MATERIAS)) $('materia').append(el('option', { value: chave }, m.nome));
+$('materia').addEventListener('change', () => {
+  atual.materia = $('materia').value;
+  if (atual.mensagens.length) guardar(atual);
+});
 $('nova').addEventListener('click', () => { abrir(novaConversa()); $('texto').focus(); });
 $('menu').addEventListener('click', abrirMenu);
 $('sombra').addEventListener('click', fecharMenu);
