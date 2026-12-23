@@ -1,7 +1,7 @@
 /* Tela da ZART IA: liga os botões, mostra as mensagens e chama a IA. */
 import { configurada, conversar, ligar, montarHistorico, traduzirErro } from './ia.js';
 import { desenhar, novaSemente, separar } from './desenho.js';
-import { baixarTexto, el, formatar } from './texto.js';
+import { el, formatar } from './texto.js';
 import { MATERIAS } from './estudos.js';
 import * as arquivo from './armazenamento.js';
 
@@ -40,6 +40,16 @@ function lembrarTema() {
   } catch { /* sem armazenamento */ }
 }
 
+/* ---------- o que a IA lembra da pessoa ---------- */
+const CHAVE_SOBRE = 'zart-ia-sobre';
+let sobreVoce = '';
+function guardarSobre() {
+  try {
+    if (sobreVoce && window.zartConsent.preferencias()) localStorage.setItem(CHAVE_SOBRE, sobreVoce);
+    else localStorage.removeItem(CHAVE_SOBRE);
+  } catch { /* fica só na memória */ }
+}
+
 /* ---------- conversas ---------- */
 const novaConversa = () => ({ id: crypto.randomUUID(), titulo: 'Nova conversa', atualizada: Date.now(), mensagens: [] });
 
@@ -49,14 +59,17 @@ async function guardar(conversa) {
   mostrarLista();
 }
 function mostrarLista() {
-  const conversas = arquivo.listar();
+  const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const busca = semAcento($('busca').value.trim()), todas = arquivo.listar();
+  const conversas = busca ? todas.filter(c => semAcento(c.titulo + ' ' + c.mensagens.map(m => m.texto).join(' ')).includes(busca)) : todas;
+  $('busca').hidden = todas.length < 2 && !busca;
   $('lista').replaceChildren(...(conversas.length ? conversas.map(c => {
     const li = el('li', { class: c.id === atual.id ? 'atual' : '' },
       el('button', { type: 'button', class: 'abrir', 'aria-current': c.id === atual.id ? 'true' : null, onclick: () => abrir(c) }, c.titulo),
       el('button', { type: 'button', class: 'icone', 'aria-label': `Apagar conversa ${c.titulo}`, onclick: () => apagar(c) }));
     li.lastChild.append(icone('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'));
     return li;
-  }) : [el('li', { class: 'nada' }, 'Nenhuma conversa ainda.')]));
+  }) : [el('li', { class: 'nada' }, busca ? 'Nada encontrado.' : 'Nenhuma conversa ainda.')]));
 }
 function icone(caminho) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -104,7 +117,7 @@ function desenharMensagem(li, m) {
   else if (!m.pedido && !m.erro) partes.push(el('p', { class: 'pensando' }, m.parada ? 'Resposta parada.' : 'Pensando…'));
   if (m.erro) partes.push(el('p', { class: 'erro', role: 'alert' }, m.erro));
   if (m.pedido) partes.push(quadro(li, m));
-  if (visivel && m.pronta) partes.push(acoesDaResposta(visivel));
+  if (visivel && m.pronta) partes.push(acoesDaResposta(visivel, m));
   li.replaceChildren(...partes);
 }
 let botaoFalando = null;
@@ -113,7 +126,7 @@ function pararVoz() {
   speechSynthesis.cancel();
   if (botaoFalando) { botaoFalando.textContent = 'Ouvir'; botaoFalando = null; }
 }
-function acoesDaResposta(texto) {
+function acoesDaResposta(texto, m) {
   const limpo = texto.replace(/```[\s\S]*?(```|$)/g, ' (código na tela) ').replace(/[*_`#|]/g, ' ');
   const copiar = el('button', { type: 'button', class: 'mini' }, 'Copiar');
   copiar.addEventListener('click', async () => {
@@ -121,7 +134,15 @@ function acoesDaResposta(texto) {
     setTimeout(() => { copiar.textContent = 'Copiar'; }, 1800);
   });
   const caixa = el('div', { class: 'botoes' }, copiar,
-    el('button', { type: 'button', class: 'mini', onclick: () => baixarTexto('zart-ia-resposta.md', texto, 'text/markdown') }, 'Baixar texto'));
+    el('button', { type: 'button', class: 'mini', onclick: () => exportar('word') }, 'Word'),
+    el('button', { type: 'button', class: 'mini', onclick: () => exportar('pdf') }, 'PDF'));
+  async function exportar(tipo) {
+    const titulo = /^#{1,6}\s+(.+)/m.exec(texto)?.[1].replace(/[*_`]/g, '') || atual.titulo;
+    try {
+      const a = await import('./arquivos.js');
+      if (tipo === 'pdf') a.criarPdf(titulo, texto); else a.salvarArquivo(a.nomeDeArquivo(titulo) + '.docx', await a.criarWord(texto));
+    } catch { avisar('Não consegui criar o arquivo. Tenta de novo.'); }
+  }
   if ('speechSynthesis' in window) {
     const ouvir = el('button', { type: 'button', class: 'mini' }, 'Ouvir');
     ouvir.addEventListener('click', () => {
@@ -201,6 +222,8 @@ async function refazer(li, m) {
   await guardar(conversa);
 }
 async function enviar(texto) {
+  if (controle) return;
+  await anexando; // se o arquivo ainda está abrindo, espera ele
   texto = texto.trim();
   if (!entrou || controle || (!texto && !anexo && !documento)) return;
   if (!configurada()) return avisar('A ZART IA ainda não foi ligada: falta conectar o Firebase no arquivo config.js.');
@@ -222,7 +245,7 @@ async function enviar(texto) {
     resposta.texto = await conversar({
       historico: await montarHistorico(anteriores),
       texto: pergunta.texto + (querDesenho ? '\n\n(A pessoa ligou o botão Desenhar: responda com um [[DESENHO|...]].)' : ''),
-      anexo: pergunta.anexo, documento: pergunta.documento, materia: conversa.materia, parar: meu.signal,
+      anexo: pergunta.anexo, documento: pergunta.documento, materia: conversa.materia, sobre: sobreVoce, parar: meu.signal,
       aoReceber: t => {
         if (meu.signal.aborted) return;
         resposta.texto = t;
@@ -266,7 +289,9 @@ async function anexarDocumento(f) {
   documento = { nome: f.name.slice(0, 120), arquivo: new Blob([await f.arrayBuffer()], { type: pdf ? 'application/pdf' : 'text/plain' }) };
   mostrarPrevia(null);
 }
-async function anexar(f) {
+let anexando = Promise.resolve();
+const anexar = f => (anexando = abrirArquivo(f));
+async function abrirArquivo(f) {
   if (!f) return;
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name) || ehTexto(f)) return anexarDocumento(f);
   if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 20e6) return avisar('Use PDF, texto ou uma imagem PNG, JPG ou WEBP.');
@@ -323,14 +348,21 @@ $('menu').addEventListener('click', abrirMenu);
 $('sombra').addEventListener('click', fecharMenu);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenu(); });
 $('abrirGaleria').addEventListener('click', abrirGaleria);
-document.querySelector('[data-fechar]').addEventListener('click', () => $('galeria').close());
+document.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('[data-ideia]').forEach(b => b.addEventListener('click', () => { $('texto').value = b.dataset.ideia; ajustarAltura(); $('texto').focus(); }));
 $('apagarTudo').addEventListener('click', async () => {
   if (!confirm('Apagar todas as conversas e desenhos deste navegador? Não dá para desfazer.')) return;
-  controle?.abort(); await arquivo.apagarTudo(); abrir(novaConversa()); avisar('Tudo apagado deste navegador.');
+  controle?.abort(); await arquivo.apagarTudo(); sobreVoce = ''; guardarSobre(); abrir(novaConversa()); avisar('Tudo apagado deste navegador.');
 });
 $('tema').addEventListener('click', () => { usarTema(document.documentElement.dataset.tema !== 'claro'); lembrarTema(); });
 window.zartConsent.onChange(lembrarTema);
+window.zartConsent.onChange(guardarSobre);
+$('busca').addEventListener('input', mostrarLista);
+$('abrirSobre').addEventListener('click', () => { fecharMenu(); $('campoSobre').value = sobreVoce; $('sobre').showModal(); });
+$('formSobre').addEventListener('submit', e => {
+  e.preventDefault(); sobreVoce = $('campoSobre').value.trim(); guardarSobre(); $('sobre').close();
+  avisar(sobreVoce ? 'Pronto, a ZART IA vai levar isso em conta.' : 'Preferências apagadas.');
+});
 window.zartConsent.onChange(aceitou => (aceitou ? arquivo.gravarTudo() : arquivo.limparDisco()));
 
 // Esc não pula a entrada: sem aceite, a tela volta e nada é enviado.
@@ -345,6 +377,7 @@ $('formEntrada').addEventListener('submit', e => {
 });
 
 try { usarTema(localStorage.getItem(CHAVE_TEMA) === 'claro'); } catch { usarTema(false); }
+try { sobreVoce = localStorage.getItem(CHAVE_SOBRE) || ''; } catch { /* sem armazenamento */ }
 atual = novaConversa();
 await arquivo.carregar();
 mostrarLista();

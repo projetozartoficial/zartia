@@ -109,6 +109,51 @@ main.inicio #texto{min-height:64px}
 html[data-tema=claro] main,html[data-tema=claro] dialog{color-scheme:light;--bg:#f5f6fc;--card:#dfe3fa;--deep:#fff;--line:#7780cf;--ink:#0b1440;--soft:#474f7d;--acc:#2f3bb0;--warn:#8a5a00;--err:#a81c1c;background:var(--bg);color:var(--ink)}
 html[data-tema=claro] main .principal:hover,html[data-tema=claro] dialog .principal:hover{background:#191970}
 
+/* Blocos interativos */
+.bloco{background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;justify-items:start}
+.bloco>*{max-width:100%}
+.fraco{color:var(--soft);font-size:14px}
+.grande-bloco{font-size:22px}
+.opcao{width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:12px;min-height:44px;padding:8px 14px;color:var(--ink)}
+.opcao:not(:disabled):hover{border-color:var(--acc)}
+.opcao:disabled{cursor:default}
+.opcao.certa{border-color:#5fd39a}.opcao.certa::after{content:" ✓ certa";font-weight:700}
+.opcao.errada{border-color:var(--err)}.opcao.errada::after{content:" ✗ sua resposta";font-weight:700}
+.carta{width:100%;min-height:170px;background:var(--card);border:0;border-radius:14px;padding:18px;color:var(--ink);font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+.carta small{display:block;color:var(--soft);font-size:14px;margin-bottom:8px}
+.barras{width:100%;display:grid;grid-template-columns:minmax(0,max-content) minmax(60px,1fr) max-content;gap:8px 12px;align-items:center;font-size:15px}
+.barras span:first-child,.barras span{overflow-wrap:anywhere}
+.barras .trilho{height:24px}
+.barras i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.barras i.negativa{background:var(--err)}
+.grafico{width:100%;height:auto}
+.grafico .linha{fill:none;stroke:var(--acc);stroke-width:3}.grafico .ponto{fill:var(--acc)}.grafico .eixo{stroke:var(--line)}
+.grafico text{fill:var(--ink);font-size:17px}.grafico .rotulo{fill:var(--soft)}
+#busca,#campoSobre{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:16px}
+#formSobre{display:grid;gap:12px}
+#formSobre h2,#tela h2{font-weight:400}
+#tela{width:min(98vw,1200px);max-width:none;height:94dvh;max-height:none;padding:12px}
+#tela[open]{display:flex;flex-direction:column}
+#telaLugar{flex:1;display:flex}
+#telaLugar iframe{flex:1;border:0;border-radius:10px;background:#fff}
+
+/* PDF: imprime só a resposta */
+#impressao{display:none}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff}
+  body>*{display:none!important}
+  #impressao{display:block!important;color:#111;font-size:11.5pt;line-height:1.5}
+  #impressao>*{margin:0 0 10pt}
+  #impressao h3{font-size:18pt;color:#191970}#impressao h4{font-size:14pt;color:#191970}
+  #impressao h3,#impressao h4{break-after:avoid}
+  #impressao button{display:none}
+  #impressao th,#impressao td{border-color:#999;color:#111}#impressao th{background:#eee}
+  #impressao code,#impressao .codigo,#impressao .bloco{background:#f3f4fa;color:#111}
+  #impressao pre{white-space:pre-wrap}
+  #impressao a{color:#191970}
+  @page{margin:18mm}
+}
+
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:24px;width:min(94vw,560px);max-height:90dvh;overflow-y:auto}
 dialog::backdrop{background:rgba(5,6,13,.8)}
 #galeria{width:min(94vw,980px)}

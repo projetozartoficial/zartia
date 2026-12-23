@@ -29,6 +29,10 @@ Cada resposta ou desenho passa a ser cobrado na sua conta (plano Blaze). O site 
 - `assets/js/estudos.js` — modos de estudo (guias próprios; para criar outro, copie um bloco)
 - `assets/js/desenho.js` — geração das imagens
 - `assets/js/texto.js` — mostra a resposta sem executar código (anti-XSS)
+- `assets/js/arquivos.js` — cria Word, Excel, PowerPoint e PDF no navegador
+- `assets/js/blocos.js` — quiz, flashcards, gráfico, slides e abrir site/jogo
+- `visualizar.html` — quadro isolado onde rodam os sites e jogos
+- `vendor/` — JSZip e PptxGenJS (MIT)
 - `assets/js/armazenamento.js` — histórico no navegador
 - `assets/js/consent.js`, `privacidade.html`, `termos.html`, `reembolso.html` — LGPD e CDC
 - `firestore.rules` — banco fechado, por precaução

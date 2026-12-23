@@ -3,6 +3,8 @@
  * Segurança: nada aqui usa innerHTML. Todo texto entra por textContent, então
  * código escrito pela pessoa ou pela IA aparece como texto e nunca é executado.
  */
+import { abrirNaTela, ehBloco, montarBloco } from './blocos.js';
+
 export function el(tag, props = {}, ...filhos) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -40,15 +42,7 @@ const EXTENSOES = { python: 'py', py: 'py', javascript: 'js', js: 'js', typescri
   java: 'java', c: 'c', cpp: 'cpp', 'c++': 'cpp', 'c#': 'cs', csharp: 'cs', sql: 'sql', markdown: 'md', md: 'md', php: 'php', gdscript: 'gd', plantuml: 'puml', svg: 'svg', xml: 'xml' };
 const extensao = l => (Object.hasOwn(EXTENSOES, l.toLowerCase()) ? EXTENSOES[l.toLowerCase()] : 'txt');
 
-/** CSV no padrão brasileiro (ponto e vírgula). Célula que começaria como fórmula vira texto, por segurança. */
-export function paraCsv(linhas) {
-  return '\ufeff' + linhas.map(l => l.map(c => {
-    const t = /^[=+@\t\r]|^-(?![\d.,]+%?$)/.test(c) ? "'" + c : c;
-    return '"' + t.replace(/"/g, '""') + '"';
-  }).join(';')).join('\r\n');
-}
-
-function blocoDeCodigo(linguagem, codigo) {
+function blocoDeCodigo(linguagem, codigo, completo) {
   const copiar = el('button', { type: 'button', class: 'mini' }, 'Copiar');
   copiar.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(codigo); copiar.textContent = 'Copiado'; }
@@ -57,7 +51,9 @@ function blocoDeCodigo(linguagem, codigo) {
   });
   return el('div', { class: 'codigo' },
     el('div', { class: 'codigo-topo' }, el('span', {}, linguagem || 'código'),
-      el('div', { class: 'lado' }, el('button', { type: 'button', class: 'mini', onclick: () => baixarTexto('zart-ia.' + extensao(linguagem), codigo) }, 'Baixar'), copiar)),
+      el('div', { class: 'lado' },
+        completo && /^(html|svg)$/i.test(linguagem) ? el('button', { type: 'button', class: 'mini', onclick: () => abrirNaTela(codigo) }, 'Abrir') : null,
+        el('button', { type: 'button', class: 'mini', onclick: () => baixarTexto('zart-ia.' + extensao(linguagem), codigo) }, 'Baixar'), copiar)),
     el('pre', { tabindex: '0' }, el('code', {}, codigo)));
 }
 
@@ -75,8 +71,9 @@ export function formatar(texto) {
     if (cerca) {
       const cod = [];
       for (i++; i < linhas.length && !/^\s*```\s*$/.test(linhas[i]); i++) cod.push(linhas[i]);
+      const completo = i < linhas.length;
       i++;
-      saida.append(blocoDeCodigo(cerca[1], cod.join('\n')));
+      saida.append(ehBloco(cerca[1]) ? montarBloco(cerca[1], cod.join('\n'), completo) : blocoDeCodigo(cerca[1], cod.join('\n'), completo));
       continue;
     }
     const titulo = /^(#{1,6})\s+(.*)/.exec(l);
@@ -88,8 +85,13 @@ export function formatar(texto) {
       for (i += 2; i < linhas.length && /^\s*\|.*\|\s*$/.test(linhas[i]); i++)
         corpo.append(el('tr', {}, ...celulas(linhas[i]).map(c => comTexto('td', c))));
       saida.append(el('div', { class: 'tabela', tabindex: '0' }, tabela),
-        el('button', { type: 'button', class: 'mini', onclick: () => baixarTexto('zart-ia-tabela.csv',
-          paraCsv([...tabela.rows].map(r => [...r.cells].map(c => c.textContent))), 'text/csv') }, 'Baixar para o Excel'));
+        el('button', { type: 'button', class: 'mini', onclick: async e => {
+          const botao = e.currentTarget;
+          try {
+            const a = await import('./arquivos.js');
+            a.salvarArquivo('zart-ia-planilha.xlsx', await a.criarExcel([...tabela.rows].map(r => [...r.cells].map(c => c.textContent))));
+          } catch { botao.textContent = 'Não deu certo. Tentar de novo'; }
+        } }, 'Baixar para o Excel'));
       continue;
     }
     const item = /^\s*([-*•]|\d+[.)])\s+/;

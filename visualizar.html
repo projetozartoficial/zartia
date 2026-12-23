@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Visualização</title>
+</head>
+<body>
+<script>
+// Só funciona dentro do quadro isolado da ZART IA. Aberta direto (origem de verdade), não executa nada.
+if (window.origin === 'null' && window.parent !== window) {
+  addEventListener('message', function (e) {
+    if (e.source !== window.parent || !e.data || typeof e.data.zartHtml !== 'string') return;
+    document.open(); document.write(e.data.zartHtml); document.close();
+  }, { once: true });
+} else {
+  document.body.textContent = 'Esta página só funciona dentro da ZART IA.';
+}
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/; connect-src 'self' https://firebasevertexai.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://image.pollinations.ai; img-src 'self' data: blob: https://image.pollinations.ai; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/; frame-src 'self' https://www.google.com/recaptcha/; connect-src 'self' https://firebasevertexai.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://image.pollinations.ai; img-src 'self' data: blob: https://image.pollinations.ai; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ZART IA: conversa e desenha</title>
 <meta name="description" content="Converse em português, peça ajuda com textos, estudos e código, e receba desenhos feitos por IA. Um projeto do grupo Zart.">
@@ -22,7 +22,9 @@
     <a class="marca" href="./" aria-label="ZART IA, página inicial"><img src="assets/img/zart-logo.png" alt="Zart" width="95" height="46"><span>IA</span></a>
     <button type="button" class="principal" id="nova">Nova conversa</button>
     <button type="button" class="contorno" id="abrirGaleria">Meus desenhos</button>
+    <button type="button" class="contorno" id="abrirSobre">Sobre você</button>
     <h2 id="tConversas">Conversas</h2>
+    <input type="search" id="busca" aria-label="Buscar nas conversas" placeholder="Buscar" hidden>
     <ul id="lista" aria-labelledby="tConversas"></ul>
     <footer>
       <p>Um projeto do grupo Zart.</p>
@@ -72,8 +74,8 @@
       <div class="ideias" id="ideias">
         <button type="button" data-ideia="Desenha um guerreiro entrando num templo antigo na floresta, estilo pintura digital">Desenhar um guerreiro num templo</button>
         <button type="button" data-ideia="Desenha uma cidade brasileira futurista à noite, em pixel art">Cidade futurista em pixel art</button>
-        <button type="button" data-ideia="Me explica laço de repetição em Python com um exemplo fácil">Explicar laço em Python</button>
-        <button type="button" data-ideia="Me ajuda a criar o vilão de uma história de fantasia. Me faz 3 perguntas primeiro.">Criar um vilão comigo</button>
+        <button type="button" data-ideia="Cria um jogo da cobrinha em HTML que funcione no celular e no PC">Criar um jogo da cobrinha</button>
+        <button type="button" data-ideia="Faz um quiz de 5 perguntas sobre Python para iniciantes">Fazer um quiz de Python</button>
       </div>
     </div>
   </main>
@@ -83,6 +85,23 @@
   <div class="topoDialogo"><h2 id="tGaleria">Meus desenhos</h2><button type="button" class="contorno" data-fechar>Fechar</button></div>
   <div id="grade"></div>
 </dialog>
+
+<dialog id="sobre" aria-labelledby="tSobre">
+  <form id="formSobre">
+    <h2 id="tSobre">Sobre você</h2>
+    <label for="campoSobre">O que a ZART IA deve saber em toda conversa? Por exemplo: o que você estuda, seus projetos e como prefere as respostas.</label>
+    <textarea id="campoSobre" rows="6" maxlength="3000"></textarea>
+    <p class="fraco">Vai para o Google junto com cada mensagem. Não escreva documento, endereço nem senha. Só fica salvo neste navegador se você aceitou os cookies.</p>
+    <div class="botoes"><button type="submit" class="principal">Salvar</button><button type="button" class="contorno" data-fechar>Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="tela" aria-labelledby="tTela">
+  <div class="topoDialogo"><h2 id="tTela">Visualização</h2><button type="button" class="contorno" data-fechar>Fechar</button></div>
+  <div id="telaLugar"></div>
+</dialog>
+
+<div id="impressao"></div>
 
 <dialog id="entrada" aria-labelledby="tEntrada">
   <form id="formEntrada">
