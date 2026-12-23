@@ -7,10 +7,10 @@
  */
 export const CONFIG = {
   firebase: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    appId: '',
+    apiKey: 'AIzaSyCs86DKUwHTjDBL9RN0LMsZaLaWIVaeuQA',
+    authDomain: 'zartia.firebaseapp.com',
+    projectId: 'zartia',
+    appId: '1:453994855278:web:b6d5926fb57b3454e4df7f',
   },
 
   // Chave pública do reCAPTCHA Enterprise (App Check). Sem ela a IA não liga.
