@@ -46,7 +46,7 @@ main{display:flex;flex-direction:column;height:100dvh}
 #vazio,#mensagens,.compor>*{max-width:780px;margin-inline:auto}
 #vazio{padding-top:clamp(20px,12vh,130px);color:var(--soft)}
 #vazio .grande{font-size:clamp(30px,5vw,46px);font-weight:300;line-height:1.1;color:var(--ink);margin-bottom:10px;letter-spacing:-.02em}
-.ideias{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}
+.ideias{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ideias button{background:var(--card);border:1px solid transparent;border-radius:14px;padding:14px 16px;text-align:left;color:var(--ink);line-height:1.35}
 .ideias button:hover{border-color:var(--acc)}
 
@@ -90,6 +90,21 @@ th{background:var(--card)}
 #previa{display:flex;align-items:end;gap:10px;padding-bottom:8px}
 #previa img{height:72px;border-radius:10px}
 
+/* Tela inicial: campo de mensagem no meio */
+main.inicio{overflow-y:auto}
+main.inicio #rolagem{flex:none;margin-top:auto;padding-bottom:22px;text-align:center}
+main.inicio .compor{margin-bottom:auto;padding-bottom:28px}
+main.inicio #vazio{padding-top:0}
+main.inicio #texto{min-height:64px}
+.ideias{margin-top:18px}
+#tema{margin-left:auto}
+@keyframes surgir{from{opacity:0;transform:translateY(8px)}}
+#mensagens>li{animation:surgir .28s ease-out}
+
+/* Tema claro: a lateral continua escura, por causa da logo branca */
+html[data-tema=claro] main,html[data-tema=claro] dialog{color-scheme:light;--bg:#f5f6fc;--card:#dfe3fa;--deep:#fff;--line:#7780cf;--ink:#0b1440;--soft:#474f7d;--acc:#2f3bb0;--warn:#8a5a00;--err:#a81c1c;background:var(--bg);color:var(--ink)}
+html[data-tema=claro] main .principal:hover,html[data-tema=claro] dialog .principal:hover{background:#191970}
+
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:24px;width:min(94vw,560px);max-height:90dvh;overflow-y:auto}
 dialog::backdrop{background:rgba(5,6,13,.8)}
 #galeria{width:min(94vw,980px)}
@@ -113,4 +128,4 @@ dialog::backdrop{background:rgba(5,6,13,.8)}
   #sombra{position:fixed;inset:0;background:rgba(5,6,13,.7);z-index:20}
 }
 @media(max-width:480px){.ideias{grid-template-columns:1fr;gap:8px}.ideias button{padding:11px 14px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

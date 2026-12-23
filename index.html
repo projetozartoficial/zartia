@@ -37,22 +37,17 @@
     </footer>
   </aside>
 
-  <main>
+  <main class="inicio">
     <header class="topo">
       <button type="button" class="icone" id="menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <h1 id="titulo">ZART IA</h1>
+      <button type="button" class="icone" id="tema" aria-label="Usar tema claro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
     </header>
 
     <div id="rolagem">
       <section id="vazio">
         <p class="grande">O que vamos criar hoje?</p>
         <p>Pergunte, peça um texto ou descreva um desenho.</p>
-        <div class="ideias">
-          <button type="button" data-ideia="Desenha um guerreiro entrando num templo antigo na floresta, estilo pintura digital">Desenhar um guerreiro num templo</button>
-          <button type="button" data-ideia="Desenha uma cidade brasileira futurista à noite, em pixel art">Cidade futurista em pixel art</button>
-          <button type="button" data-ideia="Me explica laço de repetição em Python com um exemplo fácil">Explicar laço em Python</button>
-          <button type="button" data-ideia="Me ajuda a criar o vilão de uma história de fantasia. Me faz 3 perguntas primeiro.">Criar um vilão comigo</button>
-        </div>
       </section>
       <ol id="mensagens" aria-label="Conversa"></ol>
     </div>
@@ -72,6 +67,12 @@
         </div>
       </form>
       <p id="nota">A IA pode errar. Confira o que for importante e não envie dados pessoais.</p>
+      <div class="ideias" id="ideias">
+        <button type="button" data-ideia="Desenha um guerreiro entrando num templo antigo na floresta, estilo pintura digital">Desenhar um guerreiro num templo</button>
+        <button type="button" data-ideia="Desenha uma cidade brasileira futurista à noite, em pixel art">Cidade futurista em pixel art</button>
+        <button type="button" data-ideia="Me explica laço de repetição em Python com um exemplo fácil">Explicar laço em Python</button>
+        <button type="button" data-ideia="Me ajuda a criar o vilão de uma história de fantasia. Me faz 3 perguntas primeiro.">Criar um vilão comigo</button>
+      </div>
     </div>
   </main>
 </div>

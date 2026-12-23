@@ -19,6 +19,25 @@ function endereco(blob) {
 }
 const fonte = m => (m.imagem ? endereco(m.imagem) : m.imagemUrl);
 
+const mostrarInicio = sim => {
+  $('vazio').hidden = $('ideias').hidden = !sim;
+  document.querySelector('main').classList.toggle('inicio', sim);
+};
+
+/* ---------- tema ---------- */
+const CHAVE_TEMA = 'zart-ia-tema';
+function usarTema(claro) {
+  document.documentElement.dataset.tema = claro ? 'claro' : 'escuro';
+  $('tema').setAttribute('aria-label', claro ? 'Usar tema escuro' : 'Usar tema claro');
+}
+/** Só lembra o tema entre visitas se a pessoa aceitou guardar preferências. */
+function lembrarTema() {
+  try {
+    if (window.zartConsent.preferencias()) localStorage.setItem(CHAVE_TEMA, document.documentElement.dataset.tema);
+    else localStorage.removeItem(CHAVE_TEMA);
+  } catch { /* sem armazenamento */ }
+}
+
 /* ---------- conversas ---------- */
 const novaConversa = () => ({ id: crypto.randomUUID(), titulo: 'Nova conversa', atualizada: Date.now(), mensagens: [] });
 
@@ -48,7 +67,7 @@ function abrir(conversa) {
   atual = conversa;
   avisar('');
   $('mensagens').replaceChildren(...conversa.mensagens.map(m => montarMensagem(m)));
-  $('vazio').hidden = conversa.mensagens.length > 0;
+  mostrarInicio(!conversa.mensagens.length);
   $('titulo').textContent = conversa.mensagens.length ? conversa.titulo : 'ZART IA';
   mostrarLista(); fecharMenu(); irParaFim();
 }
@@ -158,7 +177,7 @@ async function enviar(texto) {
   conversa.mensagens.push(pergunta, resposta);
   const li = montarMensagem(resposta);
   $('mensagens').append(montarMensagem(pergunta), li);
-  $('vazio').hidden = true; $('titulo').textContent = conversa.titulo;
+  mostrarInicio(false); $('titulo').textContent = conversa.titulo;
   $('texto').value = ''; ajustarAltura(); tirarAnexo(); marcarDesenho(false); irParaFim();
 
   try {
@@ -249,6 +268,8 @@ $('apagarTudo').addEventListener('click', async () => {
   if (!confirm('Apagar todas as conversas e desenhos deste navegador? Não dá para desfazer.')) return;
   controle?.abort(); await arquivo.apagarTudo(); abrir(novaConversa()); avisar('Tudo apagado deste navegador.');
 });
+$('tema').addEventListener('click', () => { usarTema(document.documentElement.dataset.tema !== 'claro'); lembrarTema(); });
+window.zartConsent.onChange(lembrarTema);
 window.zartConsent.onChange(aceitou => (aceitou ? arquivo.gravarTudo() : arquivo.limparDisco()));
 
 // Esc não pula a entrada: sem aceite, a tela volta e nada é enviado.
@@ -262,6 +283,7 @@ $('formEntrada').addEventListener('submit', e => {
   $('entrada').close(); depoisDeEntrar();
 });
 
+try { usarTema(localStorage.getItem(CHAVE_TEMA) === 'claro'); } catch { usarTema(false); }
 atual = novaConversa();
 await arquivo.carregar();
 mostrarLista();

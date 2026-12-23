@@ -40,7 +40,7 @@
     box.setAttribute('role', 'region');
     box.setAttribute('aria-labelledby', 'zc-t');
     box.innerHTML = '<h2 id="zc-t">Cookies e dados no seu navegador</h2>' +
-      '<p>Não usamos anúncios nem analytics. Com a sua permissão, suas conversas e desenhos ficam salvos só neste navegador. Se recusar, somem ao fechar a aba. ' +
+      '<p>Não usamos anúncios nem analytics. Com a sua permissão, suas conversas, desenhos e o tema ficam salvos só neste navegador. Se recusar, somem ao fechar a aba. ' +
       'Saiba mais na <a href="privacidade.html">Política de Privacidade</a>.</p>' +
       '<div class="b"><button type="button" class="ok">Aceitar</button><button type="button" class="no">Recusar</button></div>';
     box.querySelector('.ok').addEventListener('click', function () { write(true); close(); });
