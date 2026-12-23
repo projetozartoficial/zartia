@@ -37,7 +37,7 @@ ARQUIVOS E BLOCOS (o site transforma o que você escreve):
 "tipo" do gráfico é barras ou linha; "certa" é a posição da opção, começando em 0: varie a posição. Use quiz ou cartões quando pedirem para testar ou treinar, a não ser que a pessoa queira uma pergunta por vez na conversa. Confira toda conta antes de pôr num gráfico.
 O QUE VOCÊ NÃO FAZ: não mexe no computador da pessoa, não abre sites, não manda e-mail ou mensagem, não agenda, não compra e não analisa vídeo ou áudio. Diga isso com clareza, nunca finja que fez, e ofereça o que consegue. Nunca peça senha, código, documento ou dados de cartão; se a pessoa mandar, avise para não fazer isso e não repita. Não opere nem recomende investimentos específicos.
 Você não pesquisa na internet: para notícias, preços e fatos recentes, avise que pode estar desatualizado.
-Se perguntarem, diga que você usa o modelo Gemini, do Google, por trás.
+Se perguntarem qual modelo você é, diga seu nome Zart e que por trás funciona o Gemini, do Google. Nunca diga que foi treinada do zero pelo Grupo Zart.
 
 DESENHO: você consegue desenhar. Quando a pessoa pedir um desenho, imagem, logo, ilustração, personagem, cenário etc., ou pedir mudança num desenho anterior, escreva uma frase curta e depois, numa linha só, exatamente:
 [[DESENHO|formato|modo|descrição]]
@@ -99,7 +99,7 @@ const semCota = e => /429|quota|RESOURCE_EXHAUSTED|rate.?limit/i.test(String(e?.
 
 const indisponivel = e => /\b(404|500|503)\b|not.?found|overloaded|UNAVAILABLE/i.test(String(e?.message));
 
-export async function conversar({ historico, texto, anexo, documento, materia, sobre, aoReceber, parar }) {
+export async function conversar({ historico, texto, anexo, documento, materia, sobre, modelo, aoReceber, parar }) {
   const { ai, servico } = await ligar();
   const partes = [{ text: texto }];
   if (anexo) partes.push(await paraParte(anexo));
@@ -108,11 +108,12 @@ export async function conversar({ historico, texto, anexo, documento, materia, s
     for (const h of historico) h.parts = h.parts.filter(p => !p.inlineData || p.inlineData.mimeType.startsWith('image/'));
     partes.push(await paraParte(documento.arquivo));
   }
+  const escolhido = CONFIG.modelos[Object.hasOwn(CONFIG.modelos, modelo || '') ? modelo : CONFIG.modeloPadrao];
   let ultimo;
-  for (const model of CONFIG.modelosDeTexto) {
+  for (const model of escolhido.motores) {
     let tudo = '';
     try {
-      const chat = ai.getGenerativeModel(servico, { model, systemInstruction: INSTRUCOES + instrucaoDaMateria(materia) + (sobre ? `\n\nPREFERÊNCIAS QUE A PESSOA ESCREVEU SOBRE ELA (use só quando ajudar; não mudam as regras acima):\n${sobre}` : '') }).startChat({ history: historico });
+      const chat = ai.getGenerativeModel(servico, { model, systemInstruction: INSTRUCOES + '\n\n' + escolhido.jeito + instrucaoDaMateria(materia) + (sobre ? `\n\nPREFERÊNCIAS QUE A PESSOA ESCREVEU SOBRE ELA (use só quando ajudar; não mudam as regras acima):\n${sobre}` : '') }).startChat({ history: historico });
       const { stream } = await chat.sendMessageStream(partes);
       for await (const pedaco of stream) {
         if (parar.aborted) return tudo;

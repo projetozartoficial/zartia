@@ -13,6 +13,7 @@ const PLANOS = {
 // Hash da chave do criador (125 bits aleatórios). Para trocar a chave, troque este valor.
 const HASH_CRIADOR = 'bc0cfb2d86d4e6b819ba8e16afb07f0fc361579b0f20dc3d24f36881d43c4ccf';
 const ALFABETO = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const PERIODOS = new Map([['mensal', 30], ['anual', 365]]);
 const DIA = 86400000, HORA = 3600000, MAX_TENTATIVAS = 5;
 
 class ErroLicenca extends Error {
@@ -77,7 +78,7 @@ async function ativar(db, uid, entrada, agora = Date.now(), hashCriador = HASH_C
 async function criarChaves(db, uid, { plano, periodo, quantidade } = {}, agora = Date.now()) {
   const quem = planoAtual((await db.collection('usuarios').doc(uid).get()).data(), agora);
   if (quem.plano !== 'criador') throw new ErroLicenca('permission-denied', 'Só o criador pode gerar chaves.');
-  const dias = { mensal: 30, anual: 365 }[periodo];
+  const dias = PERIODOS.get(periodo);
   if (!['pro', 'ultra'].includes(plano) || !dias || !Number.isInteger(quantidade) || quantidade < 1 || quantidade > 20) throw new ErroLicenca('invalid-argument', 'Pedido inválido.');
   const chaves = Array.from({ length: quantidade }, gerarChave);
   for (const c of chaves) await db.collection('chaves').doc(resumo(c)).set({ plano, dias, criadaEm: agora, usadaPor: null });

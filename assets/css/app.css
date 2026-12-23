@@ -98,7 +98,8 @@ main.inicio .compor{margin-bottom:auto;padding-bottom:28px}
 main.inicio #vazio{padding-top:0}
 main.inicio #texto{min-height:64px}
 .ideias{margin-top:18px}
-#materia{margin-left:auto;background:var(--deep);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font:inherit;font-size:16px;max-width:46vw}
+#modelo{margin-left:auto}
+#materia,#modelo{background:var(--deep);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font:inherit;font-size:16px;max-width:300px}
 .documento{display:block;width:fit-content;max-width:100%;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:8px 12px;font-size:15px;overflow-wrap:anywhere}
 .pessoa .documento{margin-bottom:8px}
 #previa{align-items:center}
@@ -176,5 +177,10 @@ dialog::backdrop{background:rgba(5,6,13,.8)}
   #lateral.aberta{visibility:visible;transform:none}
   #sombra{position:fixed;inset:0;background:rgba(5,6,13,.7);z-index:20}
 }
-@media(max-width:480px){.ideias{grid-template-columns:1fr;gap:8px}.ideias button{padding:11px 14px}}
+@media(max-width:480px){
+  .topo{gap:6px}
+  .topo h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #modelo{margin-left:0}
+  #materia,#modelo{flex:1;max-width:none;width:0;padding-inline:8px}
+  .ideias{grid-template-columns:1fr;gap:8px}.ideias button{padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

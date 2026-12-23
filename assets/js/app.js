@@ -1,4 +1,5 @@
 /* Tela da ZART IA: liga os botões, mostra as mensagens e chama a IA. */
+import { CONFIG } from './config.js';
 import { configurada, conversar, ligar, montarHistorico, traduzirErro } from './ia.js';
 import { desenhar, novaSemente, separar } from './desenho.js';
 import { el, formatar } from './texto.js';
@@ -85,6 +86,7 @@ function abrir(conversa) {
   mostrarInicio(!conversa.mensagens.length);
   $('titulo').textContent = conversa.mensagens.length ? conversa.titulo : 'ZART IA';
   $('materia').value = conversa.materia || '';
+  $('modelo').value = Object.hasOwn(CONFIG.modelos, conversa.modelo || '') ? conversa.modelo : CONFIG.modeloPadrao;
   mostrarLista(); fecharMenu(); irParaFim();
 }
 async function apagar(conversa) {
@@ -245,7 +247,7 @@ async function enviar(texto) {
     resposta.texto = await conversar({
       historico: await montarHistorico(anteriores),
       texto: pergunta.texto + (querDesenho ? '\n\n(A pessoa ligou o botão Desenhar: responda com um [[DESENHO|...]].)' : ''),
-      anexo: pergunta.anexo, documento: pergunta.documento, materia: conversa.materia, sobre: sobreVoce, parar: meu.signal,
+      anexo: pergunta.anexo, documento: pergunta.documento, materia: conversa.materia, sobre: sobreVoce, modelo: conversa.modelo, parar: meu.signal,
       aoReceber: t => {
         if (meu.signal.aborted) return;
         resposta.texto = t;
@@ -339,8 +341,9 @@ $('arquivo').addEventListener('change', e => anexar(e.target.files[0]));
 $('tirarAnexo').addEventListener('click', tirarAnexo);
 $('modoDesenho').addEventListener('click', () => { marcarDesenho($('modoDesenho').getAttribute('aria-pressed') !== 'true'); $('texto').focus(); });
 for (const [chave, m] of Object.entries(MATERIAS)) $('materia').append(el('option', { value: chave }, m.nome));
-$('materia').addEventListener('change', () => {
-  atual.materia = $('materia').value;
+for (const [chave, m] of Object.entries(CONFIG.modelos)) $('modelo').append(el('option', { value: chave }, `${m.nome}: ${m.resumo}`));
+for (const campo of ['materia', 'modelo']) $(campo).addEventListener('change', () => {
+  atual[campo] = $(campo).value;
   if (atual.mensagens.length) guardar(atual);
 });
 $('nova').addEventListener('click', () => { abrir(novaConversa()); $('texto').focus(); });

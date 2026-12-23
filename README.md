@@ -25,6 +25,10 @@ Cada resposta ou desenho passa a ser cobrado na sua conta (plano Blaze). O site 
 
 Free (grátis, limitado), Pro (R$ 129,99) e Ultra (R$ 499,99), por chave ou login. O código está em `functions/` e precisa do plano Blaze. Falta: login no site, limites por plano conferidos no servidor, pagamento e páginas legais de venda. Testes: `cd functions && npm install && npm test`.
 
+## Modelos Zart
+
+Zart Rei 1 (inteligente), Zart Cavaleiro 1 (rápido) e Zart Artista 1 (desenho) ficam em `assets/js/config.js`. Para criar outro, copie um bloco e mude nome, jeito e motores. Eles funcionam sobre o Gemini, e o site avisa isso.
+
 ## Estrutura
 
 - `index.html`, `assets/css/app.css` — tela
