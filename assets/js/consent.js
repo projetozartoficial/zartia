@@ -23,11 +23,11 @@
     onChange: function (cb) { listeners.push(cb); }
   };
 
-  var css = '#zc-cookies{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;max-width:720px;margin:0 auto;background:#05060d;color:#eef0ff;border:1px solid #4a55c9;border-radius:16px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.55);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}' +
-    '#zc-cookies h2{font-size:18px;margin:0 0 6px}#zc-cookies p{margin:0 0 12px;color:#b4bbe0}#zc-cookies a{color:#9aa6ff}' +
+  var css = '#zc-cookies{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;max-width:720px;margin:0 auto;background:#07081a;color:#eef0ff;border-radius:16px;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.55);font:16px/1.5 Atkinson,Verdana,sans-serif}' +
+    '#zc-cookies h2{font:700 20px/1.2 Gabarito,sans-serif;margin:0 0 6px}#zc-cookies p{margin:0 0 12px;color:#c9cdf0}#zc-cookies a{color:#c3caff}' +
     '#zc-cookies .b{display:flex;flex-wrap:wrap;gap:10px}#zc-cookies button{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:10px;cursor:pointer}' +
-    '#zc-cookies .ok{background:#9aa6ff;color:#0b1440;border:0}#zc-cookies .no{background:none;color:#eef0ff;border:1px solid #4a55c9}' +
-    '#zc-cookies button:focus-visible,#zc-cookies a:focus-visible{outline:3px solid #ffd479;outline-offset:2px}';
+    '#zc-cookies .ok{background:#fff;color:#191970;border:0}#zc-cookies .no{background:none;color:#eef0ff;border:1px solid #6a70cf}' +
+    '#zc-cookies button:focus-visible,#zc-cookies a:focus-visible{outline:3px solid #ffd04a;outline-offset:2px}';
 
   var box = null, lastFocus = null;
   function close() { if (box) { box.remove(); box = null; } if (lastFocus && lastFocus.focus) lastFocus.focus(); }

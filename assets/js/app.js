@@ -72,6 +72,19 @@ function mostrarLista() {
     return li;
   }) : [el('li', { class: 'nada' }, busca ? 'Nada encontrado.' : 'Nenhuma conversa ainda.')]));
 }
+/** Coroa que se desenha enquanto a resposta não chega. */
+function coroa() {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 370 320'); s.setAttribute('aria-hidden', 'true');
+  s.append(document.getElementById('d-coroa').querySelector('.traco').cloneNode()); return s;
+}
+/** Símbolos dos modelos, feitos só de círculos, retas e triângulos num grid de 24. */
+const PECAS = {
+  rei: 'M5 19h14M5 15.500L3.500 8l4.800 3L12 5l3.700 6 4.800-3L19 15.500z',
+  cavaleiro: 'M6 19h13M8 16c0-3.500 3.500-4 3.500-6.500L7.500 11.500 5 9l5-4 .5-2.500L13 4.500c4 1 5.500 5 4 11.500z',
+  artista: 'M4 20l1.200-4.800L16 4.400a1.700 1.700 0 0 1 2.400 0l1.200 1.200a1.700 1.700 0 0 1 0 2.400L8.800 18.800zM14 6.500l3.500 3.500M14 20h6',
+};
+function marcarPeca() { document.querySelectorAll('#pecas input').forEach(i => { i.checked = i.value === $('modelo').value; }); }
 function icone(caminho) {
   const NS = 'http://www.w3.org/2000/svg';
   const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -87,6 +100,7 @@ function abrir(conversa) {
   $('titulo').textContent = conversa.mensagens.length ? conversa.titulo : 'ZART IA';
   $('materia').value = conversa.materia || '';
   $('modelo').value = Object.hasOwn(CONFIG.modelos, conversa.modelo || '') ? conversa.modelo : CONFIG.modeloPadrao;
+  marcarPeca();
   mostrarLista(); fecharMenu(); irParaFim();
 }
 async function apagar(conversa) {
@@ -116,7 +130,11 @@ function desenharMensagem(li, m) {
   const partes = [el('span', { class: 'sr' }, 'ZART IA: ')];
   const { visivel } = separar(m.texto || '');
   if (visivel) { const corpo = el('div', { class: 'corpo' }); corpo.append(formatar(visivel)); partes.push(corpo); }
-  else if (!m.pedido && !m.erro) partes.push(el('p', { class: 'pensando' }, m.parada ? 'Resposta parada.' : 'Pensando…'));
+  else if (!m.pedido && !m.erro) {
+    const p = el('p', { class: 'pensando' }, m.parada ? 'Resposta parada.' : 'Pensando…');
+    if (!m.parada) p.prepend(coroa());
+    partes.push(p);
+  }
   if (m.erro) partes.push(el('p', { class: 'erro', role: 'alert' }, m.erro));
   if (m.pedido) partes.push(quadro(li, m));
   if (visivel && m.pronta) partes.push(acoesDaResposta(visivel, m));
@@ -341,9 +359,15 @@ $('arquivo').addEventListener('change', e => anexar(e.target.files[0]));
 $('tirarAnexo').addEventListener('click', tirarAnexo);
 $('modoDesenho').addEventListener('click', () => { marcarDesenho($('modoDesenho').getAttribute('aria-pressed') !== 'true'); $('texto').focus(); });
 for (const [chave, m] of Object.entries(MATERIAS)) $('materia').append(el('option', { value: chave }, m.nome));
-for (const [chave, m] of Object.entries(CONFIG.modelos)) $('modelo').append(el('option', { value: chave }, `${m.nome}: ${m.resumo}`));
+for (const [chave, m] of Object.entries(CONFIG.modelos)) {
+  $('modelo').append(el('option', { value: chave }, m.nome));
+  const peca = el('label', {}, el('input', { type: 'radio', name: 'peca', value: chave }), el('b', {}, m.nome.replace(/^Zart /, '')), el('small', {}, m.resumo));
+  peca.firstChild.after(icone(PECAS[chave] || PECAS.rei));
+  peca.firstChild.addEventListener('change', () => { $('modelo').value = chave; $('modelo').dispatchEvent(new Event('change')); });
+  $('pecas').append(peca);
+}
 for (const campo of ['materia', 'modelo']) $(campo).addEventListener('change', () => {
-  atual[campo] = $(campo).value;
+  atual[campo] = $(campo).value; marcarPeca();
   if (atual.mensagens.length) guardar(atual);
 });
 $('nova').addEventListener('click', () => { abrir(novaConversa()); $('texto').focus(); });
@@ -382,6 +406,7 @@ $('formEntrada').addEventListener('submit', e => {
 try { usarTema(localStorage.getItem(CHAVE_TEMA) === 'claro'); } catch { usarTema(false); }
 try { sobreVoce = localStorage.getItem(CHAVE_SOBRE) || ''; } catch { /* sem armazenamento */ }
 atual = novaConversa();
+$('modelo').value = CONFIG.modeloPadrao; marcarPeca();
 await arquivo.carregar();
 mostrarLista();
 entrou = jaEntrou();

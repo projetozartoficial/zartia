@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ZART IA: conversa e desenha</title>
 <meta name="description" content="Converse em português, peça ajuda com textos, estudos e código, e receba desenhos feitos por IA. Um projeto do grupo Zart.">
-<meta name="theme-color" content="#0b1440">
+<meta name="theme-color" content="#191970">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
@@ -16,19 +16,25 @@
 <body>
 <a class="skip" href="#texto">Pular para a conversa</a>
 
+<!-- Coroa da marca, redesenhada em traço único; pathLength=1 permite animar o contorno -->
+<svg class="sr" aria-hidden="true"><defs>
+  <g id="d-coroa"><circle cx="32" cy="176" r="16"/><circle cx="135" cy="35" r="16"/><circle cx="303" cy="45" r="16"/>
+  <path class="traco" pathLength="1" d="M46 188C86 212 116 246 140 288Q149 305 164 299L329 219Q340 213 333 200C314 168 303 118 303 62C282 76 262 104 251 131C226 96 188 66 148 50C130 92 129 140 141 189C112 178 82 174 49 176"/>
+  <path d="M135 266L317 179M146 281L325 194M103 86Q96 107 102 129M117 83Q110 104 116 126M320 78Q316 100 322 121M332 76Q328 98 335 120"/></g>
+</defs></svg>
+
 <div class="app">
   <div id="sombra" hidden></div>
   <aside id="lateral" aria-label="Conversas e informações">
     <a class="marca" href="./" aria-label="ZART IA, página inicial"><img src="assets/img/zart-logo.png" alt="Zart" width="95" height="46"><span>IA</span></a>
     <button type="button" class="principal" id="nova">Nova conversa</button>
-    <button type="button" class="contorno" id="abrirGaleria">Meus desenhos</button>
-    <button type="button" class="contorno" id="abrirSobre">Sobre você</button>
+    <button type="button" class="linha" id="abrirGaleria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9.500" r="1.500"/><path d="M4 17l5-4 3 2 4-4 4 4"/></svg>Meus desenhos</button>
+    <button type="button" class="linha" id="abrirSobre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4.500 4-6 8-6s7 1.500 8 6"/></svg>Sobre você</button>
     <h2 id="tConversas">Conversas</h2>
     <input type="search" id="busca" aria-label="Buscar nas conversas" placeholder="Buscar" hidden>
     <ul id="lista" aria-labelledby="tConversas"></ul>
     <footer>
-      <p>Um projeto do grupo Zart.</p>
-      <p>Responsável: wasmorf · Grupo Zart · projetozart@gmail.com</p>
+      <p>Um projeto do Grupo Zart.<br>Responsável: wasmorf<br><a href="mailto:projetozart@gmail.com">projetozart@gmail.com</a></p>
       <nav aria-label="Páginas legais"><ul>
         <li><a href="privacidade.html">Privacidade</a></li>
         <li><a href="termos.html">Termos de uso</a></li>
@@ -44,16 +50,16 @@
       <button type="button" class="icone" id="menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="lateral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <h1 id="titulo">ZART IA</h1>
       <label class="sr" for="modelo">Modelo</label>
-      <select id="modelo"></select>
+      <span class="escolha"><select id="modelo"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span>
       <label class="sr" for="materia">Modo da conversa</label>
-      <select id="materia"><option value="">Modo geral</option></select>
+      <span class="escolha"><select id="materia"><option value="">Modo geral</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span>
       <button type="button" class="icone" id="tema" aria-label="Usar tema claro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
     </header>
 
     <div id="rolagem">
       <section id="vazio">
-        <p class="grande">O que vamos criar hoje?</p>
-        <p>Pergunte, peça um texto ou descreva um desenho.</p>
+        <div class="abertura"><p class="grande">O que vamos criar hoje?</p><svg id="coroa" viewBox="8 12 340 294" aria-hidden="true"><use href="#d-coroa"/></svg></div>
+        <fieldset id="pecas"><legend class="sr">Escolha o modelo</legend></fieldset>
       </section>
       <ol id="mensagens" aria-label="Conversa"></ol>
     </div>
@@ -67,17 +73,17 @@
         <div class="acoes">
           <button type="button" class="icone" id="anexar" aria-label="Anexar PDF, texto ou imagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.4 3.4 0 0 1 4.8 4.8L9.500 17a1.700 1.700 0 0 1-2.400-2.400L15 7"/></svg></button>
           <input type="file" id="arquivo" accept="application/pdf,.pdf,.txt,.md,.csv,.py,.js,.html,.css,.json,image/png,image/jpeg,image/webp" hidden>
-          <button type="button" class="alternar" id="modoDesenho" aria-pressed="false">Desenhar</button>
-          <button type="submit" class="principal" id="enviar">Enviar</button>
-          <button type="button" class="principal" id="parar" hidden>Parar</button>
+          <button type="button" class="alternar" id="modoDesenho" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.800L16 4.400a1.700 1.700 0 0 1 2.400 0l1.200 1.200a1.700 1.700 0 0 1 0 2.400L8.800 18.800z"/><path d="M14 6.500l3.500 3.500"/></svg>Desenhar</button>
+          <button type="submit" class="principal redondo" id="enviar" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/></svg></button>
+          <button type="button" class="principal redondo" id="parar" aria-label="Parar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg></button>
         </div>
       </form>
       <p id="nota">A IA pode errar. Confira o que for importante e não envie dados pessoais.</p>
       <div class="ideias" id="ideias">
-        <button type="button" data-ideia="Desenha um guerreiro entrando num templo antigo na floresta, estilo pintura digital">Desenhar um guerreiro num templo</button>
-        <button type="button" data-ideia="Desenha uma cidade brasileira futurista à noite, em pixel art">Cidade futurista em pixel art</button>
-        <button type="button" data-ideia="Cria um jogo da cobrinha em HTML que funcione no celular e no PC">Criar um jogo da cobrinha</button>
-        <button type="button" data-ideia="Faz um quiz de 5 perguntas sobre Python para iniciantes">Fazer um quiz de Python</button>
+        <button type="button" data-ideia="Desenha um guerreiro entrando num templo antigo na floresta, estilo pintura digital"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.200-4.800L16 4.400a1.700 1.700 0 0 1 2.400 0l1.200 1.200a1.700 1.700 0 0 1 0 2.400L8.800 18.800z"/><path d="M14 6.500l3.500 3.500"/></svg>Guerreiro épico</button>
+        <button type="button" data-ideia="Desenha uma cidade brasileira futurista à noite, em pixel art"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9.500" r="1.500"/><path d="M4 17l5-4 3 2 4-4 4 4"/></svg>Cidade em pixel art</button>
+        <button type="button" data-ideia="Cria um jogo da cobrinha em HTML que funcione no celular e no PC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18h9a3.500 3.500 0 0 0 0-7h-4a3.500 3.500 0 0 1 0-7h7"/><circle cx="19" cy="4" r=".6"/></svg>Jogo da cobrinha</button>
+        <button type="button" data-ideia="Faz um quiz de 5 perguntas sobre Python para iniciantes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400"/><path d="M12 17.500v.01"/><circle cx="12" cy="12" r="9"/></svg>Quiz de Python</button>
       </div>
     </div>
   </main>
